@@ -1,1 +1,33 @@
-# eulerian-reset-words
+# Exact reset thresholds for two-letter Eulerian automata
+
+**Result.** For every odd n ≥ 5 there is a two-letter Eulerian automaton with n states whose shortest reset word has
+length exactly (n² − 5)/2. With states 0, …, n−1 its letters are
+
+- c: 0 → 0, 1 → 0, y → n+1−y
+- d: n−1 → 1, y → n−1−y
+
+The automaton belongs to a two-parameter family whose reset thresholds are all determined in `paper.pdf`. The family also gives
+(n² − 6)/2 when 4 divides n, and (n² − 10)/2 when n ≡ 2 (mod 4), n ≥ 6.
+
+## What is checked, and how
+
+| Claim | Check |
+|---|---|
+| Odd n, all n ≥ 5 | Formal proof in Lean 4 (`lean/`), standard axioms only, no Mathlib |
+| Even n and the general family | Proof in the paper, not in Lean |
+| The paper's recurrence and tables | `checks/recurrence_check.py`, all pairs with n ≤ 120 |
+| The distance function on every state and step | `checks/formula_check.py`, n ≤ 41 |
+| The values themselves, by plain search | `checks/direct_search.py`, n ≤ 13 (odd case to 15) |
+
+Run the formal proof with `LEAN=/path/to/lean sh lean/build.sh` (tested with Lean 4.24.0, about a minute and a half).
+The Python checks need only Python 3.
+
+## What is not established
+
+- No specialist has reviewed this.
+- Novelty rests on a literature search on 22 December 2026. Volkov's survey (arXiv:2508.15655v4, January 2026) lists the value
+  (n² − 5)/2 as conjectured and unproved.
+- Martyugin's series is unpublished, so it cannot be compared directly. For n = 5, 7, 9, 11 the extremal automaton is unique
+  according to Szykuła and Vorel (arXiv:1604.02879), so the two agree there.
+
+The work was done with substantial help from an AI system (Claude).

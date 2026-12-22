@@ -9,6 +9,9 @@ length exactly (n² − 5)/2. With states 0, …, n−1 its letters are
 The automaton belongs to a two-parameter family whose reset thresholds are all determined in `paper.pdf`. The family also gives
 (n² − 6)/2 when 4 divides n, and (n² − 10)/2 when n ≡ 2 (mod 4), n ≥ 6.
 
+For odd n the automaton is closely related to the four-letter series of Szykuła and Vorel (arXiv:1604.02879): each of its letters
+is a product of two of theirs. Their theorem does not imply this one; see the paper.
+
 ## What is checked, and how
 
 | Claim | Check |
@@ -28,6 +31,6 @@ The Python checks need only Python 3.
 - Novelty rests on a literature search on 22 December 2026. Volkov's survey (arXiv:2508.15655v4, January 2026) lists the value
   (n² − 5)/2 as conjectured and unproved.
 - Martyugin's series is unpublished, so it cannot be compared directly. For n = 5, 7, 9, 11 the extremal automaton is unique
-  according to Szykuła and Vorel (arXiv:1604.02879), so the two agree there.
+  according to Volkov's survey, so the two agree there.
 
-The work was done with substantial help from an AI system (Claude).
+Claude helped substantially with this work.

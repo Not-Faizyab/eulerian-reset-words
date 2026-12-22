@@ -38,3 +38,5 @@ if __name__=="__main__":
             g=(-pow(m,-1,n))%n; c,d=B(n,g); assert eulerian(c,d,n)
             assert reset(c,d,n)==2*m*(n-2-m)+2*n-5+(n==2*m+1),(n,m); cnt+=1
     print("general formula by direct search:",cnt,"machines, n<=13")
+    a,b=[0,1,3,4,3,2],[1,2,0,5,4,5]   # the 6-state example in the paper
+    assert eulerian(a,b,6) and reset(a,b,6)==14; print("6-state example: reset 14 ok")

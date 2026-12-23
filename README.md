@@ -1,7 +1,7 @@
 # Exact reset thresholds for two-letter Eulerian automata
 
-**Result.** For every odd n ≥ 5 there is a two-letter Eulerian automaton with n states whose shortest reset word has
-length exactly (n² − 5)/2. With states 0, …, n−1 its letters are
+**Result.** For every odd n ≥ 5 the two-letter Eulerian automaton with n states in a series first found by Martyugin (unpublished)
+has a shortest reset word of length exactly (n² − 5)/2, as was conjectured. With states 0, …, n−1 its letters are
 
 - c: 0 → 0, 1 → 0, y → n+1−y
 - d: n−1 → 1, y → n−1−y
@@ -30,7 +30,7 @@ The Python checks need only Python 3.
 - No specialist has reviewed this.
 - Novelty rests on a literature search on 22 December 2026. Volkov's survey (arXiv:2508.15655v4, January 2026) lists the value
   (n² − 5)/2 as conjectured and unproved.
-- Martyugin's series is unpublished, so it cannot be compared directly. For n = 5, 7, 9, 11 the extremal automaton is unique
-  according to Volkov's survey, so the two agree there.
+- That the automata for odd n are Martyugin's series is a personal communication from Marek Szykuła (December 2026);
+  Martyugin's own definition is unpublished.
 
 Claude helped substantially with this work.

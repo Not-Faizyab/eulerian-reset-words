@@ -30,7 +30,7 @@ We prove that for every odd $n\ge5$ the two-letter Eulerian automaton with $n$ s
 $n$ is $(n^2-3n+4)/2$. The automata belong to a
 two-parameter family for which we determine the reset threshold exactly; it also gives
 $(n^2-6)/2=\floor{(n^2-5)/2}$ when $4\mid n$ and $(n^2-10)/2$ when $n\equiv2\pmod4$, $n\ge6$.
-The theorem for odd $n$ is formally verified in Lean~4.
+These results are formally verified in Lean~4.
 \end{abstract}
 
 \section{Introduction}
@@ -274,13 +274,13 @@ This is $2m(n-2-m)+2n-5+1$ and completes the proof of Theorem~\ref{main}.\qed
 The files are at \url{https://github.com/Not-Faizyab/eulerian-reset-words}.
 
 \begin{itemize}
-\item \textbf{Formal proof, odd $n$.} The directory \texttt{lean/} of the accompanying repository contains a Lean~4 proof, without Mathlib, of the following statement
-(\texttt{ResetOdd.main}): for all $m\ge2$ the automaton $\B(2m+1,2)$ is strongly connected, every state has exactly two incoming arrows, a reset word of
-length $(n^2-5)/2$ exists, and no reset word is shorter. It uses only Lean's standard axioms.
-\item \textbf{Even $n$ and general $m$} rest on the proof above, not on Lean. Programs check the function $F$ on every state and
-step for all admissible pairs with $n\ge2m+2$, $n\le41$, and the recurrence~\eqref{rec}, Lemma~\ref{inc} and the table for $n=2m+1$ for all
-admissible pairs with $n\le120$.
-\item \textbf{Direct search} over subsets, independent of the walker, gives the value in Theorem~\ref{main} for all admissible pairs with $n\le13$.
+\item \textbf{Formal proof.} Theorem~\ref{main} and Corollary~\ref{cor} are verified in Lean~4, without Mathlib and using only Lean's standard axioms. The files are in the
+directory \texttt{lean/}. The final statements are in \texttt{FamI.lean}: \texttt{main\_general} is Theorem~\ref{main} for $n\ge2m+2$, \texttt{main\_odd} is the case $n=2m+1$, and
+\texttt{corollary\_odd}, \texttt{corollary\_zero} and \texttt{corollary\_two} are the three parts of Corollary~\ref{cor}. Each says that the automaton is strongly connected, that every
+state has exactly two incoming arrows, that a reset word of the stated length exists, and that no reset word is shorter. The condition on $g$ is
+stated as $gm+1\equiv0\pmod n$, which forces $\gcd(m,n)=1$. The formal proof follows the proof above; for $n=2m+1$ it includes an earlier separate proof (\texttt{ResetA}--\texttt{ResetF}).
+\item \textbf{Direct search} over subsets, which uses nothing from the proof, gives the value in Theorem~\ref{main} for all admissible pairs with $n\le13$. The same program checks the
+$6$-state example after Corollary~\ref{cor}.
 \end{itemize}
 
 \paragraph{Use of AI.} Claude helped substantially with this work. The author has reviewed it thoroughly and is responsible for the content.

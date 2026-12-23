@@ -16,18 +16,19 @@ is a product of two of theirs. Their theorem does not imply this one; see the pa
 
 | Claim | Check |
 |---|---|
-| Odd n, all n ≥ 5 | Formal proof in Lean 4 (`lean/`), standard axioms only, no Mathlib |
-| Even n and the general family | Proof in the paper, not in Lean |
+| Everything claimed above, for all n ≥ 4 and the whole family | Formal proof in Lean 4 (`lean/`), standard axioms only, no Mathlib |
 | The paper's recurrence and tables | `checks/recurrence_check.py`, all pairs with n ≤ 120 |
 | The distance function on every state and step | `checks/formula_check.py`, n ≤ 41 |
 | The values themselves, by plain search | `checks/direct_search.py`, n ≤ 13 (odd case to 15) |
 
-Run the formal proof with `LEAN=/path/to/lean sh lean/build.sh` (tested with Lean 4.24.0, about a minute and a half).
+Run the formal proof with `LEAN=/path/to/lean sh lean/build.sh` (tested with Lean 4.24.0, a few minutes).
+The final statements are at the end of `lean/FamI.lean`; the definitions they use are at the top of `lean/FamA.lean`.
 The Python checks need only Python 3.
 
 ## What is not established
 
-- No specialist has reviewed this.
+- No specialist has reviewed this. The Lean proof can be re-run by anyone; what a reader still has to check is that the
+  definitions and final statements in Lean say what the paper claims.
 - Novelty rests on a literature search on 22 December 2026. Volkov's survey (arXiv:2508.15655v4, January 2026) lists the value
   (n² − 5)/2 as conjectured and unproved.
 - That the automata for odd n are Martyugin's series is a personal communication from Marek Szykuła (December 2026);

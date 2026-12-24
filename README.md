@@ -35,3 +35,8 @@ The Python checks need only Python 3.
   Martyugin's own definition is unpublished.
 
 Claude helped substantially with this work.
+
+## Licence
+
+The code, including the Lean proof and the Python checks, is under the [MIT licence](LICENSE). The paper (`paper.tex`, `paper.pdf`) is not
+covered by it.

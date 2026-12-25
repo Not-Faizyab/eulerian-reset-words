@@ -44,7 +44,7 @@ theorem rowC {i x' y' x y : Nat} (_ : 1 ≤ i) (him : i < m) (hs : x' = y'+1)
     y = x + 1 ∧ min x y = min x' y' + (2*i+2) := by
   constructor <;> omega
 
-/-- one stage of the recursion (Lemma 6 of the paper) -/
+/-- one stage of the recursion (Lemma 10 of the paper) -/
 theorem stage {j j' : Nat} (p : Nat × Nat) (hm : 1 ≤ m) (hmn : 2*m+2 ≤ n) (hj : 1 ≤ j) (hjn : j < n)
     (hjm : j ≠ n - m) (h : j' = j + m ∨ j' + n = j + m) (hj' : j' < n) (t : Nat)
     (hs : (t = 1 ∧ p.1 = p.2 ∧ j' = n - m) ∨ (t = 0 ∧ j' ≠ n - m ∧ 1 ≤ j' ∧ Sg m j' p.1 p.2)) :

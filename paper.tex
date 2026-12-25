@@ -1,86 +1,144 @@
 \documentclass[11pt]{article}
 \usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
 \usepackage{lmodern}
-\usepackage[margin=1in]{geometry}
+\usepackage{microtype}
+\usepackage[margin=1in,top=0.9in,bottom=0.95in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[font=small,labelfont=bf]{caption}
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage[hidelinks]{hyperref}
+\hypersetup{pdftitle={Exact reset thresholds for a family of two-letter Eulerian automata},pdfauthor={Syed Faizyab Mujtaba},
+  pdfkeywords={synchronizing automata, reset threshold, Eulerian automata, formal verification}}
+
 \newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{lemma}[theorem]{Lemma}
 \newtheorem{corollary}[theorem]{Corollary}
-\theoremstyle{remark}
-\newtheorem{remark}[theorem]{Remark}
+\theoremstyle{definition}
+\newtheorem{example}[theorem]{Example}
+
 \newcommand{\Z}{\mathbb{Z}}
+\newcommand{\M}{\mathcal{M}}
 \newcommand{\B}{\mathcal{B}}
 \newcommand{\rt}{\operatorname{rt}}
 \newcommand{\abs}[1]{\lvert #1\rvert}
 \newcommand{\floor}[1]{\left\lfloor #1\right\rfloor}
+\newcommand{\on}{\bullet}
+\newcommand{\off}{\circ}
 
-\title{Exact reset thresholds for a family of\\ two-letter Eulerian automata}
+\title{\vspace{-1.6cm}Exact reset thresholds for a family of\\ two-letter Eulerian automata}
 \author{Syed Faizyab Mujtaba}
-\date{23 December 2026}
+\date{25 December 2026}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-We prove that for every odd $n\ge5$ the two-letter Eulerian automaton with $n$ states in a series first found by Martyugin
-(unpublished) has a shortest reset word of length exactly $(n^2-5)/2$, as was conjectured. The best lower bound we found in the literature for two letters and odd
-$n$ is $(n^2-3n+4)/2$. The automata belong to a
-two-parameter family for which we determine the reset threshold exactly; it also gives
-$(n^2-6)/2=\floor{(n^2-5)/2}$ when $4\mid n$ and $(n^2-10)/2$ when $n\equiv2\pmod4$, $n\ge6$.
-These results are formally verified in Lean~4.
+\noindent
+A reset word of a finite automaton is a word that takes every state to the same state. The length of a shortest reset word is called the
+reset threshold of the automaton. We study reset thresholds of Eulerian automata with two letters. These are the strongly connected
+automata with two letters in which every state has exactly two incoming transitions. Szyku\l a and Vorel conjectured that the reset threshold of such an
+automaton with $n$ states is at most $(n^2-5)/2$. In their computer search for $5\le n\le11$, all automata that reach this bound, rounded down, belong to
+a series found by Martyugin. It was not known whether this series reaches the bound for every odd $n$. We prove that it does. For every odd $n\ge5$,
+Martyugin's automaton with $n$ states has reset threshold exactly $(n^2-5)/2$, and we give a shortest reset word explicitly. The best lower bound in the
+literature for two letters and odd $n$ was $(n^2-3n+4)/2$. More generally, we determine the reset threshold of every automaton in a family with two parameters. As a
+consequence, the conjectured bound, rounded down, is also reached for every $n$ divisible by four. The proof reads reset words
+backwards. This turns each automaton into a game in which a walker copies bits on a circle, and the exact number of steps to the end of the game can
+be written down. All theorems are formally verified in Lean~4.
 \end{abstract}
 
 \section{Introduction}
 
-A complete deterministic automaton is \emph{synchronizing} if some word, a \emph{reset word}, sends all its states to
-one state. Its \emph{reset threshold} $\rt$ is the length of a shortest reset word. The \v{C}ern\'y conjecture says that
-$\rt\le(n-1)^2$ for $n$ states. An automaton is \emph{Eulerian} if it is strongly connected and every state has as many
-incoming as outgoing arrows; with two letters this means that every state has exactly two incoming arrows.
+\paragraph{Reset words.}
+Imagine a machine whose current state is unknown. We can press buttons, and every button changes the state in a known way, but the machine
+gives no feedback. Is there a sequence of buttons that brings the machine into a known state, whatever state it started in? In automata
+theory such a sequence is called a \emph{reset word}, and an automaton that has a reset word is called \emph{synchronizing}. Reset
+words have applications in robotics, coding theory, bioinformatics and model-based testing~\cite{SV}. Surveys of the area
+are~\cite{KV,Volkov22}.
 
-For Eulerian automata Kari~\cite{Kari} proved $\rt\le n^2-3n+3$; Szyku\l a~\cite{Open} recently improved this to
-$n^2-n\log_2n+O(n)$. Szyku\l a and Vorel~\cite{SV} found a series over four letters with $\rt=(n^2-3)/2$ for all $n\equiv1\pmod4$, $n\ge5$. They
-conjectured that $(n^2-3)/2$ is an upper bound for all Eulerian automata with $n\ge3$ states, and $(n^2-5)/2$ for those with two letters. By their exhaustive
-search, the two-letter bound (rounded down) is reached for $n\in\{5,7,8,9,11\}$, only by automata of an unpublished series of Martyugin, and it is not
-reached for $n\in\{6,10\}$. According to Volkov's survey~\cite{Volkov} (state of January 2026), the value $(n^2-5)/2$ for Martyugin's series is unproved for general odd
-$n$, and the best lower bound for two letters and odd $n$ in the literature is Gusev's $(n^2-3n+4)/2$~\cite{Gusev}.
+The main question is how long a shortest reset word can be. This length is called the \emph{reset threshold} of the automaton. In 1964
+\v{C}ern\'y~\cite{Cerny} described, for every $n\ge2$, an automaton with $n$ states and two letters whose reset threshold is $(n-1)^2$.
+The \emph{\v{C}ern\'y conjecture} says that no synchronizing automaton with $n$ states has a larger reset threshold. It is one of the
+best-known open problems in automata theory. The best upper bounds that are known for all automata are cubic
+in~$n$~\cite{Shitov,Volkov22}.
 
-\paragraph{The family.} Let $n\ge4$ and let $g$ be a residue with $\gcd(g,n)=1$. The automaton $\B(n,g)$ has state set
-$\Z_n$ and two letters
+\paragraph{Eulerian automata.}
+The conjecture has been proved for several classes of automata. One of them is the class of \emph{Eulerian} automata. These are the strongly
+connected automata in which every state has as many incoming as outgoing transitions. Kari~\cite{Kari} proved that a synchronizing Eulerian
+automaton with $n$ states has reset threshold at most $n^2-3n+3$. Szyku\l a~\cite{Open} recently improved this bound to $n^2-n\log_2n+O(n)$.
+The true maximum seems to be only about half as large. Szyku\l a and Vorel~\cite{SV} constructed Eulerian automata over four letters with
+reset threshold $(n^2-3)/2$ for every $n\equiv1\pmod4$ with $n\ge5$. They conjectured that $(n^2-3)/2$ is an upper bound for all Eulerian
+automata with $n\ge3$ states.
+
+\paragraph{Two letters.}
+This paper is about Eulerian automata with two letters. Two is the smallest interesting number of letters, because a strongly connected
+automaton with one letter is a cycle, and a cycle with more than one state has no reset word. Szyku\l a and Vorel conjectured that the
+upper bound improves to $(n^2-5)/2$ in this case. They supported the conjecture by an exhaustive search through all such automata with at most $11$ states.
+For $5\le n\le11$ the bound, rounded down, is reached for $n=5,7,8,9,11$ and not for $n=6,10$. All automata that reach it belong to an unpublished series that was
+found by Martyugin. It was conjectured that Martyugin's automata have reset threshold $(n^2-5)/2$ for every odd~$n$, but this
+remained unproved~\cite[A6]{Volkov26}. The best lower bound in the literature for two letters and odd $n$ is $(n^2-3n+4)/2$, due to
+Gusev~\cite{Gusev}.
+
+\paragraph{Results.}
+We prove that Martyugin's automata have reset threshold exactly $(n^2-5)/2$ for every odd $n\ge5$, and we describe a shortest reset word explicitly
+(Theorem~\ref{odd}). The same method gives the reset threshold of every automaton in a family with two parameters (Theorem~\ref{family}).
+This family contains automata that reach the conjectured bound, rounded down, for every $n$ divisible by four (Corollary~\ref{even}). So
+if the conjecture of Szyku\l a and Vorel for two letters is true, their bound, rounded down, is the exact maximum for every $n\ge4$ with $n\not\equiv2\pmod4$.
+
+\paragraph{Idea of the proof.}
+We read reset words backwards. We fix a target state and go through the word from its last letter to its first. In every step we record the set of all states that the part of
+the word seen so far takes to the target. The word is a reset word if this set finally contains all states. In our automata both letters are
+reflections of a circle of $n$ states, except that each of them is changed at one point. A reflection only moves a set around, so the set can grow
+only because of the two changed points.
+
+We express this as a game. There are $n$ bits on a circle, and in every step a walker copies one bit onto a neighbouring position. The goal is to
+turn a single $1$ into $n$ ones. During the game the ones always form an interval of the circle. A position of the game is therefore described by two
+numbers, the length of the interval and the place of the walker. For every position we write down the exact number of steps that are still needed. To prove that this number is correct, we only have to look at
+single steps. The final formula is a sum with one term for each length of the interval. The terms come in a scrambled order, but the order does not matter
+for the sum, and this is why the result is so simple.
+
+\paragraph{Formal verification.}
+All theorems of this paper have also been verified with the proof assistant Lean~4~\cite{Lean}. Section~\ref{lean} explains what has been
+verified and what a reader still has to check.
+
+\section{The automata and the results}
+
+\subsection{Definitions}
+
+An \emph{automaton} consists of a finite set $Q$ of \emph{states} and a finite set of \emph{letters}, where every letter $x$ is a map from $Q$
+to $Q$. If $x(q)=q'$, we say that there is a transition, or an \emph{arrow}, from $q$ to $q'$ with label $x$. A \emph{word} $w=x_1x_2\cdots x_L$ is a sequence of
+letters, and $L$ is its \emph{length}. It acts on the states by applying its letters from left to right, so
+$w(q)=x_L(\cdots x_2(x_1(q))\cdots)$. The word $w$ is a \emph{reset word} if $w(q)$ is the same state for all $q\in Q$. The
+\emph{reset threshold} $\rt(A)$ of an automaton $A$ is the length of a shortest reset word of $A$.
+
+An automaton is \emph{strongly connected} if for all states $q,q'$ some word takes $q$ to $q'$. It is \emph{Eulerian} if it is strongly
+connected and every state has as many incoming as outgoing arrows. If there are two letters, every state has exactly two outgoing arrows. Then the second condition
+says that every state has exactly two incoming arrows.
+
+\subsection{Martyugin's automata}
+
+Let $n\ge5$ be odd. The automaton $\M_n$ has the states $0,1,\dots,n-1$ and the two letters
 \[
- c(y)=\begin{cases}0&y=0\\ 1-y&y\ne0\end{cases}\qquad\qquad
- d(y)=\begin{cases}1&y=1-g\\ 1-g-y&y\neq1-g.\end{cases}
+ c(y)=\begin{cases}0&\text{if }y\in\{0,1\},\\ n+1-y&\text{if }2\le y\le n-1,\end{cases}
+ \qquad
+ d(y)=\begin{cases}n-1-y&\text{if }0\le y\le n-2,\\ 1&\text{if }y=n-1.\end{cases}
 \]
-So $c$ and $d$ are reflections of $\Z_n$, each changed at one point.
+For $n=5$, the letter $c$ takes $0,1,2,3,4$ to $0,0,4,3,2$, and the letter $d$ takes them to $4,3,2,1,1$. Figure~\ref{fig:path} shows $\M_9$.
 
-\begin{theorem}\label{main}
-Let $1\le m\le(n-1)/2$, $\gcd(m,n)=1$ and $g\equiv-m^{-1}\pmod n$. Then $\B(n,g)$ is Eulerian and
+
+\begin{theorem}\label{odd}
+For every odd $n\ge5$ the automaton $\M_n$ is Eulerian, and its reset threshold is $(n^2-5)/2$. If $n=2m+1$, then
 \[
- \rt\B(n,g)=2m(n-2-m)+2n-5+\epsilon,\qquad \epsilon=1\text{ if }n=2m+1,\quad \epsilon=0\text{ otherwise}.
+ w_m=\bigl(d^2(cd)^m\bigr)^{m-1}\,d^2(cd)^{m-1}
 \]
+is a reset word of this length.
 \end{theorem}
 
-\begin{corollary}\label{cor}
-There are two-letter Eulerian automata with $n$ states and reset threshold
-\begin{itemize}\itemsep0pt
-\item $(n^2-5)/2$ for every odd $n\ge5$ \quad($m=(n-1)/2$, $g=2$);
-\item $(n^2-6)/2$ for every $n\equiv0\pmod4$ \quad($m=n/2-1$);
-\item $(n^2-10)/2$ for every $n\equiv2\pmod4$, $n\ge6$ \quad($m=n/2-2$).
-\end{itemize}
-\end{corollary}
-\begin{proof}
-Put the given $m$ into Theorem~\ref{main}. In the second case $m$ is odd and $\gcd(m,n)=\gcd(m,2)=1$ since $n=2m+2$; in the
-third, $n=2m+4$ with $m$ odd, so $\gcd(m,n)=\gcd(m,4)=1$.
-\end{proof}
-
-So the conjectured maximum for two letters (rounded down) is reached for every $n\ge4$ with $n\not\equiv2\pmod4$. For $n\equiv2\pmod4$ we do not know
-the maximum. Our value is not always best possible there: for $n=6$ it is $13$, but the automaton on $\{0,\dots,5\}$ with letters
-$(0,1,3,4,3,2)$ and $(1,2,0,5,4,5)$, given by the images of $0,\dots,5$, is Eulerian and has reset threshold $14$.
-
-For odd $n$ and $g=2$, with states written $0,\dots,n-1$, the letters are simply
-$c\colon0\mapsto0,\ 1\mapsto0,\ y\mapsto n+1-y$ and $d\colon n-1\mapsto1,\ y\mapsto n-1-y$. Figure~\ref{fig} shows this automaton.
+Here a power of a word means that the word is repeated, so $d^2=dd$ and $(cd)^2=cdcd$. For $n=5$ the word is $w_2=ddcdcd\,ddcd$. It has ten letters and takes every state to $1$. For example, it takes the state $0$ through
+$0,4,1,0,4,2,2,2,2,4,1$.
 
 \begin{figure}[ht]
 \centering
@@ -88,210 +146,516 @@ $c\colon0\mapsto0,\ 1\mapsto0,\ y\mapsto n+1-y$ and $d\colon n-1\mapsto1,\ y\map
   st/.style={circle,draw,minimum size=8mm,inner sep=0pt,font=\small},
   cc/.style={->}, dd/.style={->,densely dashed}, ch/.style={line width=1.1pt},
   lb/.style={font=\footnotesize,inner sep=1.5pt}]
-\foreach \x/\l in {0/4,1/-3,2/2,3/-1,4/0,5/1,6/-2,7/3,8/-4} \node[st] (s\x) at (\x,0) {$\l$};
-% unchanged pairs of arrows
+\foreach \x/\l in {0/4,1/6,2/2,3/8,4/0,5/1,6/7,7/3,8/5} \node[st] (s\x) at (\x,0) {$\l$};
 \foreach \a/\b/\sty/\n in {0/1/cc/c,1/2/dd/d,2/3/cc/c,5/6/dd/d,6/7/cc/c,7/8/dd/d} {
   \draw[\sty] (s\a) to[bend left=22] node[lb,above] {$\n$} (s\b);
   \draw[\sty] (s\b) to[bend left=22] node[lb,below] {$\n$} (s\a);}
-% middle
 \draw[dd] (s4) to[bend left=22] node[lb,below] {$d$} (s3);
 \draw[cc] (s5) to[bend left=22] node[lb,below] {$c$} (s4);
 \draw[cc,ch] (s4) to[out=60,in=120,looseness=5] node[lb,above] {$c$} (s4);
 \draw[dd,ch] (s3) to[out=75,in=105,looseness=1.75] node[lb,above] {$d$} (s5);
-% ends
 \draw[dd] (s0) to[out=150,in=210,looseness=5] node[lb,left] {$d$} (s0);
 \draw[cc] (s8) to[out=-30,in=30,looseness=5] node[lb,right] {$c$} (s8);
 \end{tikzpicture}
-\caption{The automaton for $n=9$, with states written as $-4,\dots,4$ modulo $9$. Solid arrows are $c$, dashed arrows are $d$. For every odd $n$ the picture is the same, with
-the path $\dots,4,-3,2,-1,0,1,-2,3,-4,\dots$ ending at $\pm(n-1)/2$; the letter that would leave the path at an end fixes that state. Without the change at one point each, the two thick arrows would be
-$0\xrightarrow{c}1$ and $-1\xrightarrow{d}0$, and both letters would be reflections.}
-\label{fig}
+\caption{The automaton $\M_9$. Solid arrows belong to the letter $c$ and dashed arrows to the letter $d$. Apart from the two thick arrows, the letters only exchange neighbours on a path. The thick arrows
+are explained in Section~\ref{sec:family}: they replace $0\xrightarrow{c}1$ and $8\xrightarrow{d}0$. For every odd $n$ the automaton $\M_n$ has the same shape, with $(n-1)/2$ states on each side of the state $0$.}
+\label{fig:path}
 \end{figure}
 
-\begin{remark}
-For odd $n$ this is the series first found by Martyugin (M. Szyku\l a, personal communication, December 2026). His definition is unpublished; we reconstructed the automata from
-an exhaustive search for small $n$. For $n=5,7,9,11$ his automaton is the only one with reset threshold $(n^2-5)/2$~\cite{Volkov}.
-\end{remark}
+According to M.~Szyku\l a (personal communication, December 2026), $\M_n$ is the automaton found by Martyugin. Since Martyugin's definition is unpublished, we
+reconstructed the automata from an exhaustive search for small $n$. For $n=5,7,9,11$ Martyugin's automaton is the only two-letter Eulerian automaton with $n$ states and reset threshold
+$(n^2-5)/2$~\cite{SV,Volkov26}.
 
-\paragraph{Relation to the series of Szyku\l a and Vorel.} Their automaton has the letters $\alpha\colon y\mapsto-1-y$, $\beta\colon y\mapsto1-y$ on $\Z_n$, and
-$\omega_0$, $\omega_1$, which move only one state, $1\mapsto0$ and $0\mapsto1$ respectively. For odd $n$ and $g=2$ our letters are the products
-$c=\beta\omega_0$ and $d=\alpha\omega_1$ (first letter applied first). So for $n\equiv1\pmod4$, the sizes they treat, our automaton is theirs with letters merged in pairs. Theorem~\ref{main} does not follow
-from their theorem: one letter here is worth two letters there, so their result only gives a lower bound of about $n^2/4$. Like them, we follow reset words
-backwards and find that only cyclic intervals occur.
+\subsection{A family with two parameters}\label{sec:family}
 
-\begin{lemma}
-$\B(n,g)$ is Eulerian.
-\end{lemma}
+The letters of $\M_n$ have a simple geometric meaning. We regard the states as residues modulo $n$ and place them on a circle. Then $y\mapsto1-y$ and
+$y\mapsto-1-y$ are reflections of this circle. The letter $c$ agrees with the first reflection except at one state: the reflection takes $0$ to $1$, and $c$
+takes $0$ to $0$. The letter $d$ agrees with the second reflection except at the state $-1$, which is the state $n-1$. The reflection takes $-1$ to $0$, and $d$ takes $-1$ to $1$.
+
+We obtain more automata if we replace the second reflection by another one. Let $n\ge4$, and let $g$ be a residue modulo $n$ with $\gcd(g,n)=1$. The
+automaton $\B(n,g)$ has the state set $\Z_n=\{0,1,\dots,n-1\}$, where we calculate modulo $n$, and the two letters
+\begin{equation}\label{letters}
+ c(y)=\begin{cases}1-y&\text{if }y\ne0,\\ 0&\text{if }y=0,\end{cases}\qquad\qquad
+ d(y)=\begin{cases}1-g-y&\text{if }y\neq1-g,\\ 1&\text{if }y=1-g.\end{cases}
+\end{equation}
+For odd $n$ we get $\B(n,2)=\M_n$.
+
+\begin{theorem}\label{family}
+Let $n\ge4$ and $1\le m\le(n-1)/2$ with $\gcd(m,n)=1$, and let $g\equiv-m^{-1}\pmod n$. Then $\B(n,g)$ is Eulerian and
+\[
+ \rt\B(n,g)=\begin{cases}2m(n-2-m)+2n-5&\text{if }n\ge2m+2,\\ (n^2-5)/2&\text{if }n=2m+1.\end{cases}
+\]
+\end{theorem}
+
+In the second case we have $-2m\equiv1\pmod n$, so $g=2$ and $\B(n,g)=\M_n$. For fixed $n$, the value in the first case grows with $m$. We therefore choose $m$ as large as possible.
+If $n$ is even, then $m$ must be odd, and we get the following.
+
+\begin{corollary}\label{even}
+There are Eulerian automata with two letters, $n$ states and reset threshold
+\begin{itemize}\itemsep0pt
+\item $(n^2-6)/2$ for every $n\ge4$ with $n\equiv0\pmod4$,
+\item $(n^2-10)/2$ for every $n\ge6$ with $n\equiv2\pmod4$.
+\end{itemize}
+\end{corollary}
 \begin{proof}
-The letter $c$ takes the value $0$ twice and never $1$; $d$ takes $1$ twice (at $1-g$ and $-g$) and never $0$; all other values are
-taken once by each. So every state has two incoming arrows. A finite digraph with equal in- and outdegrees is
-strongly connected as soon as it is connected. The arrows join $y$ to $1-y$ for all $y$, and $y$ to $1-g-y$ for all $y$ except that
-$0$ and $1-g$ are joined only through $1$. So the connected components are unions of orbits of the group generated by the two
-reflections. It contains the shift by $g$, which is transitive.
+If $n\equiv0\pmod4$, let $m=n/2-1$. This is an odd number, and $n=2m+2$, so $\gcd(m,n)=\gcd(m,2)=1$. Theorem~\ref{family} gives the value
+$2m^2+4m-1=(n^2-6)/2$. If $n\equiv2\pmod4$ and $n\ge6$, let $m=n/2-2$. This is again an odd number, and $n=2m+4$, so $\gcd(m,n)=\gcd(m,4)=1$.
+Theorem~\ref{family} gives the value $2m(m+2)+4m+3=(n^2-10)/2$.
 \end{proof}
 
-\section{The walker}\label{walker}
+\begin{table}[t]
+\centering
+\begin{tabular}{l*{10}{r}}
+\toprule
+$n$ & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13\\
+\midrule
+$m$ & 1 & 2 & 1 & 3 & 3 & 4 & 3 & 5 & 5 & 6\\
+$g$ & 3 & 2 & 5 & 2 & 5 & 2 & 3 & 2 & 7 & 2\\
+reset threshold of $\B(n,g)$ & 5 & 10 & 13 & 22 & 29 & 38 & 45 & 58 & 69 & 82\\
+conjectured bound $\floor{(n^2-5)/2}$ & 5 & 10 & 15 & 22 & 29 & 38 & 47 & 58 & 69 & 82\\
+\bottomrule
+\end{tabular}
+\caption{The largest reset thresholds that Theorem~\ref{family} gives for small $n$, compared with the conjectured upper bound of Szyku\l a and Vorel.}
+\label{tab:values}
+\end{table}
 
-We trace reset words backwards. For $S\subseteq\Z_n$ let $x^{-1}S=\{y:x(y)\in S\}$. Then $\rt$ is the least number of steps
-$S\mapsto c^{-1}S$, $S\mapsto d^{-1}S$ leading from some one-element set to $\Z_n$.
+Table~\ref{tab:values} shows the values for small $n$. The conjectured bound for two letters, rounded down, is reached for every $n\ge4$ with $n\not\equiv2\pmod4$. We come back to the
+remaining case in Section~\ref{open}. Szyku\l a and Vorel~\cite{SV}
+report that the automata that reach the bound for $n=8$ also belong to Martyugin's series, and $\B(8,5)$ is one of these automata. Since the series is unpublished, we do not know whether it contains all the automata in the
+first part of Corollary~\ref{even}.
 
-Describe $S$ by a triple $(p,\varepsilon,T)$ with $p\in\Z_n$, $\varepsilon=\pm1$, $T\subseteq\Z_n$ and
-$y\in S\Leftrightarrow p+\varepsilon y\in T$. Start with $p=0$, $\varepsilon=1$, $T=S$. From the definition of the letters:
-\begin{itemize}\itemsep0pt
-\item $c^{-1}S$ is described by $(p+\varepsilon,-\varepsilon,T')$, where $T'$ agrees with $T$ except that $p+\varepsilon\in T'$ iff
-$p\in T$;
-\item $d^{-1}S$ is described by $(p+\varepsilon(1-g),-\varepsilon,T')$, where $T'$ agrees with $T$ except that $p\in T'$ iff
-$p+\varepsilon\in T$.
-\end{itemize}
-(For $c$: $p+\varepsilon(1-y)=(p+\varepsilon)-\varepsilon y$ for $y\ne0$, and $c(0)=0$ gives the exception. The other case is the same.)
+\subsection{Relation to the automata of Szyku\l a and Vorel}
 
-Think of a walker standing at one of the two places of a pair $\{q,q+1\}$: the left place if $\varepsilon=1$ ($q=p$), the right
-place if $\varepsilon=-1$ ($q=p-1$). Then $c$ moves the walker to the other place of the pair. The letter $d$ moves it from the right place
-of $\{q,q+1\}$ to the left place of $\{q+g,q+g+1\}$, and from the left place to the right place of $\{q-g,q-g+1\}$. Number the pairs
-by \emph{sites} $i\in\Z_n$, $q=gi$, and the places by $t\in\Z_{2n}$: $t=2i$ is the left and $t=2i+1$ the right place at
-site $i$. In these terms the two letters are the two steps $t\to t\pm1$ on a cycle of length $2n$, and:
+Our automata for odd $n$ are closely related to the automata over four letters in~\cite{SV}. Those automata have $n\equiv1\pmod4$ states, and their letters are the two
+reflections $\alpha\colon y\mapsto-1-y$ and $\beta\colon y\mapsto1-y$ together with two letters $\omega_0$ and $\omega_1$. Each of the last two moves only one state:
+$\omega_0$ takes $1$ to $0$, and $\omega_1$ takes $0$ to $1$. The letters of $\M_n$ are the products $c=\beta\omega_0$ and $d=\alpha\omega_1$, where the first letter is applied first.
+Theorem~\ref{odd} does not follow from the result in~\cite{SV}. One letter of $\M_n$ is worth two letters there, so that result only gives a lower bound of about $n^2/4$ for $\M_n$. Szyku\l a and Vorel also
+read reset words backwards, and in their proof the sets that occur are intervals as well.
+
+\subsection{The automata are Eulerian}
+
+\begin{lemma}\label{eulerian}
+Let $n\ge4$ and $\gcd(g,n)=1$. Then $\B(n,g)$ is Eulerian.
+\end{lemma}
+\begin{proof}
+The letter $c$ takes the value $0$ twice, at $0$ and at $1$, and it never takes the value $1$. The letter $d$ takes the value $1$ twice, at $1-g$ and at $-g$, and it
+never takes the value $0$. Both letters take every other value exactly once. So every state has exactly two incoming arrows.
+
+It is a standard fact that a finite directed graph is strongly connected if it is connected and every vertex has as many incoming as
+outgoing arrows. So it suffices to show that the graph of $\B(n,g)$ is connected when we ignore the directions of the arrows. Let $y$ be a state. The letter $c$ differs from the reflection
+$y\mapsto1-y$ at only one state. Hence at least one of the arrows $y\to1-y$ and $1-y\to y$ belongs to $c$, unless $y=1-y$. In every case $y$ and $1-y$ are connected. In the same way, $y$ and
+$1-g-y$ are connected because of $d$. Therefore $y$ is connected to $1-y$, and $1-y$ is connected to $1-g-(1-y)=y-g$. Since $\gcd(g,n)=1$, we can reach every state from $y$ by subtracting $g$ repeatedly.
+\end{proof}
+
+\section{Reset words as a game}\label{sec:game}
+
+\subsection{Reading words backwards}
+
+For a letter $x$ and a set $S$ of states we write $x^{-1}S=\{y:x(y)\in S\}$. This is the set of all states that $x$ takes into $S$. Now let $w=x_1x_2\cdots x_L$ be a word and let $s$ be a state. We start with
+the set $\{s\}$ and apply $x_L^{-1}$, then $x_{L-1}^{-1}$, and so on, until we have applied $x_1^{-1}$. The result is the set of all states that $w$ takes to $s$. So $w$ takes every state to $s$ if and only if the
+result is the set of all states. This proves the following statement.
+
 \begin{quote}
-a step to the right from site $i$ sets $T(q+1):=T(q)$; a step to the left from site $i$ sets $T(q):=T(q+1)$ \quad($q=gi$).
+The reset threshold is the least number of steps of the form $S\mapsto x^{-1}S$, where $x$ is a letter, that lead from a set with one element to the set of all states.
 \end{quote}
-Here $T(x)$ is the truth value of $x\in T$, and $i$ is the site of the place that the walker leaves.
 
-At the start $T$ is a single point, and each step copies a value to a neighbour. So $T$ is always empty, everything, or a cyclic interval
-$[l,\rho]$ with $k$ elements, $1\le k\le n-1$. An interval changes only at two sites: the site $R$ with $gR=\rho$, and the site $L$ with
-$gL=l-1$. Since $g^{-1}\equiv-m$, we have $L=R+mk$, and $L\neq R$. The changes are:
+\subsection{The copying game}
+
+We now describe a game that captures these steps for the automaton $\B(n,g)$. There are $n$ positions on a circle, numbered by the residues modulo $n$. At every position there
+is a bit, which is $0$ or $1$.
+
+For every $i\in\Z_n$ the \emph{site} $i$ is the pair of neighbouring positions $gi$ and $gi+1$. Since $\gcd(g,n)=1$, every pair of neighbouring positions belongs to exactly one site.
+Every site has a \emph{left place} and a \emph{right place}. We number the $2n$ places by the residues modulo $2n$: the left place of site $i$ has the number $2i$, and the right place of site $i$ has the number $2i+1$. So the places form a
+cycle, on which the two places of site $i$ are followed by the two places of site $i+1$.
+
+A \emph{walker} stands at one of the places. In every step the walker moves from place $t$ to place $t+1$, which we call a step to the \emph{right}, or to place $t-1$, which we call a step to the \emph{left}. At
+the same time one bit is copied. If the walker was at site $i$ before the step, then
+\begin{itemize}\itemsep0pt
+\item in a step to the right, the bit at position $gi$ is copied onto position $gi+1$,
+\item in a step to the left, the bit at position $gi+1$ is copied onto position $gi$.
+\end{itemize}
+At the start the walker stands at place $0$, and exactly one bit is $1$. We may choose the position of this bit. The game is finished when all bits are $1$.
+
+\vspace{0pt plus 7\baselineskip}\penalty-300\vspace{0pt plus -7\baselineskip}
+\begin{proposition}\label{prop:game}
+The reset threshold of $\B(n,g)$ is the least number of steps in which the game can be finished. More precisely, every step of the game corresponds to a letter as follows, and the game goes through the word from its last letter to its first:
 \begin{center}
-\begin{tabular}{lll}
-step right from $R$: & $k\to k+1$, & $R\to R-m$, \ $L$ fixed;\\
-step left from $L$: & $k\to k+1$, & $L\to L+m$, \ $R$ fixed;\\
-step left from $R$ or right from $L$: & $k\to k-1$.
+\begin{tabular}{lcc}
+\toprule
+ & step to the left & step to the right\\
+\midrule
+walker at a left place & $d$ & $c$\\
+walker at a right place & $c$ & $d$\\
+\bottomrule
 \end{tabular}
 \end{center}
-From $k=n-1$ both kinds of extension give $T=\Z_n$. From $k=1$ a decrease gives $T=\emptyset$, from which $\Z_n$ cannot be reached.
-
-\section{The distance to the full set}
-
-Write $\abs{z}$ for the distance from $z$ to $0$ on the cycle $\Z_{2n}$. Let $u=t-2R\in\Z_{2n}$ be the position of the walker relative to $R$ and
-$j=mk\bmod n$, so that the places at $R$ are $u=0,1$ and those at $L$ are $u=2j,2j+1$. Define $x_{n-1}=y_{n-1}=1$, and for $1\le k\le n-1$
-\begin{equation}\label{F}
-F_k(u)=\min\bigl(x_k+\abs{u},\;y_k+\abs{u-1},\;x_k+\abs{u-2j-1},\;y_k+\abs{u-2j}\bigr),
-\end{equation}
-and for $k\le n-2$
-\begin{equation}\label{xy}
-x_k=1+F_{k+1}(2m+1),\qquad y_k=1+F_{k+1}(2m+2).
-\end{equation}
-
-\begin{lemma}\label{dist}
-$F_k(u)$ is the least number of steps from the state $(k,u)$ to the full set. Consequently $\rt\B(n,g)=\min(x_1,y_1)$.
-\end{lemma}
+\end{proposition}
 \begin{proof}
-Each $F_k$ is $1$-Lipschitz on the cycle, so $\abs{x_k-y_k}\le1$. The reflection $u\mapsto2j+1-u$ exchanges the roles of $R$ and $L$ and preserves $F_k$, so it
-suffices to look at the changes at $R$. After a step right from $u=0$ or $u=1$ the new position relative to the new $R$ is $2m+1$ or $2m+2$, with $k+1$ in place of $k$.
+We describe a set $S$ of states by a triple $(p,\varepsilon,T)$, where $p\in\Z_n$ is a position, $\varepsilon$ is $1$ or $-1$, and $T$ is a set of positions, such that
+\begin{equation}\label{frame}
+ y\in S\iff p+\varepsilon y\in T\qquad\text{for all states }y.
+\end{equation}
+We think of $T$ as the set of positions with bit $1$. The numbers $p$ and $\varepsilon$ say how the circle of states lies on the circle of positions: the state $y$ lies on position $p+\varepsilon y$. In particular the
+state $0$ lies on $p$, and the state $1$ lies on the neighbouring position $p+\varepsilon$.
 
-\emph{Values at the ends.} Since $x_k\le y_k+1$ and $2j\not\equiv0$, formula~\eqref{F} gives $F_k(0)=x_k$; since $y_k\le x_k+1$ and
-$2j+1\not\equiv1$, it gives $F_k(1)=y_k$.
+\emph{The letter $c$.} We claim that $c^{-1}S$ is described by the triple $(p+\varepsilon,-\varepsilon,T')$, where $T'$ is obtained from $T$ by copying the bit at $p$ onto $p+\varepsilon$. For a state $y\ne0$ we have $y\in c^{-1}S$ if and only if $1-y\in S$. By~\eqref{frame}
+this means $p+\varepsilon(1-y)\in T$. Now $p+\varepsilon(1-y)=(p+\varepsilon)-\varepsilon y$ is the new position of $y$. It is different from $p+\varepsilon$, so $T$ and $T'$ have the same bit there. For $y=0$ we have $0\in c^{-1}S$ if and only if $c(0)=0\in S$, which means $p\in T$.
+The new position of $0$ is $p+\varepsilon$, and there $T'$ has the bit that $T$ has at $p$. This proves the claim.
 
-\emph{No step lowers $F$ by more than $1$.} If $T$ does not change, this is the Lipschitz property. For an extension at $R$ it is~\eqref{xy} with
-$F_k(0)=x_k$, $F_k(1)=y_k$ (for $k=n-1$: both are $1$ and the full set has distance $0$). For a decrease,
-$F_{k-1}\ge\min(x_{k-1},y_{k-1})\ge1+\min(x_k,y_k)\ge\max(x_k,y_k)$, and the right side is at least the old value.
+\emph{The letter $d$.} In the same way, $d^{-1}S$ is described by $(p+\varepsilon(1-g),-\varepsilon,T')$, where $T'$ is now obtained from $T$ by copying the bit at $p+\varepsilon$ onto $p$. For $y\ne1-g$ we have $y\in d^{-1}S$ if and only if $1-g-y\in S$, and
+$p+\varepsilon(1-g-y)$ is the new position of $y$, which is different from $p$. For $y=1-g$ we have $y\in d^{-1}S$ if and only if $d(y)=1\in S$, which means $p+\varepsilon\in T$. The new position of this state is $p$.
 
-\emph{Some step lowers $F$ by exactly $1$.} At the places of $R$ and $L$ the extension does, by the same equalities. Elsewhere a step towards the
-centre that attains the minimum in~\eqref{F} does, and it does not change $T$.
+\emph{The walker.} The states $0$ and $1$ lie on the neighbouring positions $p$ and $p+\varepsilon$. We let the walker stand at the site of this pair, at the left place if $\varepsilon=1$ and at the right place if $\varepsilon=-1$. Let the site be
+$i$, and let $q=gi$, so that the pair is $\{q,q+1\}$.
 
-This proves the first claim. A start is a one-element $T$ with the walker at $t=0$; here $u$ can be any even residue. The minimum
-of $F_1$ is $\min(x_1,y_1)$, and it is attained at an even place: $x_1$ at $u=0$, $y_1$ at $u=2j$.
+If $\varepsilon=1$, then $p=q$. The letter $c$ copies the bit at $q$ onto $q+1$, and the new triple has $p=q+1$ and $\varepsilon=-1$. So the walker moves to the right place of the same site, which is a step to the right. The letter $d$ copies the bit
+at $q+1$ onto $q$, and the new triple has $p=q+1-g$ and $\varepsilon=-1$. The new pair is $\{q-g,q-g+1\}$, so the walker moves to the right place of site $i-1$, which is a step to the left.
+
+If $\varepsilon=-1$, then $p=q+1$. The letter $c$ copies the bit at $q+1$ onto $q$, and the new triple has $p=q$ and $\varepsilon=1$. The walker moves to the left place of the same site, which is a step to the left. The letter $d$ copies the bit at $q$ onto $q+1$, and the new
+triple has $p=q+1-(1-g)=q+g$ and $\varepsilon=1$. The walker moves to the left place of site $i+1$, which is a step to the right.
+
+These are exactly the steps of the game. A set $\{s\}$ with one element is described by $(0,1,\{s\})$, and then the walker stands at place $0$ and only the bit at position $s$ is $1$. The set of all states corresponds to $n$ ones.
 \end{proof}
 
-\section{Evaluation}
+\subsection{The ones form an interval}
 
-Put $V_k=\min(x_k,y_k)$, so $V_{n-1}=1$ and $\rt\B(n,g)=V_1$. Since $j_{k+1}=j_k+m$, \eqref{F} and~\eqref{xy} give, with $j=j_k$, $x'=x_{k+1}$, $y'=y_{k+1}$,
+At the start there is a single $1$, and every step copies a bit onto a neighbouring position. A step can change a bit only if the two bits of the current site are different. So the ones always form an interval of the circle, and only the two ends
+of the interval can move, by one position at a time. If the last $1$ disappears, the game can never be finished.
+
+Suppose that there are $k$ ones with $1\le k\le n-1$, at the positions $a,a+1,\dots,b$. Let $R$ be the site with the positions $b,b+1$ at the right end of the interval, and let $L$ be the site with the positions $a-1,a$ at the left end. In formulas,
+\[
+ gR=b,\qquad gL=a-1 .
+\]
+The parameter $m$ of Theorem~\ref{family} satisfies $g\cdot(-m)\equiv1$, so $-m$ is the inverse of $g$ modulo $n$. If $b$ grows by one, then $R$ changes by $-m$. If $a$ decreases by one, then $L$ changes by $m$. Moreover
+$g(L-R)=a-1-b=-k$, and hence $L-R=mk$. This is not $0$ modulo $n$, because $\gcd(m,n)=1$ and $1\le k\le n-1$. We collect these facts in a lemma.
+
+\begin{lemma}\label{ends}
+Let $1\le k\le n-1$. Then $L=R+mk$, and $L\ne R$. The interval changes only in the following steps.
+\begin{itemize}\itemsep0pt
+\item A step to the right from site $R$ makes the interval longer by one. If the game is not finished, $R$ moves to $R-m$, and $L$ does not change.
+\item A step to the left from site $L$ makes the interval longer by one. If the game is not finished, $L$ moves to $L+m$, and $R$ does not change.
+\item A step to the left from site $R$, or to the right from site $L$, makes the interval shorter by one.
+\end{itemize}
+\end{lemma}
+
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[>={Stealth[length=2mm]},
+  bit/.style={circle,draw,minimum size=5.6mm,inner sep=0pt,font=\footnotesize},
+  one/.style={bit,fill=black,text=white},
+  pl/.style={circle,draw,fill=white,minimum size=2mm,inner sep=0pt},
+  lb/.style={font=\footnotesize}]
+% positions
+\begin{scope}
+\foreach \i in {1,...,6} \node[bit] at (90-40*\i:1.55) {$\i$};
+\foreach \i in {7,8,0} \node[one] at (90-40*\i:1.55) {$\i$};
+\draw[line width=1pt] (101:2.02) arc[start angle=101,end angle=39,radius=2.02];
+\node[lb] at (70:2.35) {pair of site $R$};
+\draw[line width=1pt] (221:2.02) arc[start angle=221,end angle=159,radius=2.02];
+\node[lb,align=center] at (190:2.72) {pair of\\ site $L$};
+\node[lb] at (0,0) {positions};
+\end{scope}
+% sites
+\begin{scope}[xshift=7.6cm]
+\foreach \i in {0,...,8} {
+  \node[pl] (l\i) at (90-40*\i+8:1.75) {};
+  \node[pl] (r\i) at (90-40*\i-8:1.75) {};
+  \draw (l\i) -- (r\i);}
+\foreach \i in {1,2,4,5,6,7,8} \node[lb] at (90-40*\i:2.12) {$\i$};
+\node[lb] at (90:2.15) {$R=0$};
+\node[lb] at (90-120:2.42) {$L=3$};
+\draw[->,densely dashed] (90:1.6) -- (90-200:1.58);
+\draw[->,densely dashed] (90-120:1.6) -- (90-280:1.58);
+\node[pl,fill=black,minimum size=2.6mm] at (90-40+8:1.75) {};
+\node[lb] (wk) at (0.78,0.6) {walker};
+\draw[thin] (wk) -- (90-40+8:1.6);
+\end{scope}
+\end{tikzpicture}
+\caption{The game for $n=9$ and $g=2$, where $m=4$. Left: the nine positions. The black positions $7,8,0$ hold a $1$, so $k=3$. Right: the nine sites with their left and right places. A step to the right moves the walker clockwise. The
+right end of the interval belongs to site $R=0$ with the positions $0,1$, and the left end belongs to site $L=3$ with the positions $6,7$. The dashed arrows show how $R$ and $L$ jump when the interval grows at the corresponding end.}
+\label{fig:game}
+\end{figure}
+
+Figure~\ref{fig:game} shows an example. The lemma explains why the game takes a long time. As soon as the interval has grown at one end, the site of this end jumps away by $m$ sites. The walker
+then has to travel to one of the two ends before the interval can grow again.
+
+\subsection{An example}\label{sec:example}
+
+\begin{table}[t]
+\centering
+\begin{tabular}{rcclcl}
+\toprule
+step & letter & move & pair before the step & bits at $0,1,2,3,4$ after the step & set of states\\
+\midrule
+start & & & & $\off\,\on\,\off\,\off\,\off$ & $\{1\}$\\
+1 & $d$ & left & $\{0,1\}$ & $\on\,\on\,\off\,\off\,\off$ & $\{3,4\}$\\
+2 & $c$ & left & $\{3,4\}$ & $\on\,\on\,\off\,\off\,\off$ & $\{2,3\}$\\
+3 & $d$ & left & $\{3,4\}$ & $\on\,\on\,\off\,\off\,\off$ & $\{1,2\}$\\
+4 & $d$ & right & $\{1,2\}$ & $\on\,\on\,\on\,\off\,\off$ & $\{2,3,4\}$\\
+5 & $d$ & left & $\{3,4\}$ & $\on\,\on\,\on\,\off\,\off$ & $\{0,1,2\}$\\
+6 & $c$ & left & $\{1,2\}$ & $\on\,\on\,\on\,\off\,\off$ & $\{0,1,4\}$\\
+7 & $d$ & left & $\{1,2\}$ & $\on\,\on\,\on\,\off\,\off$ & $\{0,3,4\}$\\
+8 & $c$ & left & $\{4,0\}$ & $\on\,\on\,\on\,\off\,\on$ & $\{0,1,2,3\}$\\
+9 & $d$ & left & $\{4,0\}$ & $\on\,\on\,\on\,\off\,\on$ & $\{1,2,3,4\}$\\
+10 & $d$ & right & $\{2,3\}$ & $\on\,\on\,\on\,\on\,\on$ & $\{0,1,2,3,4\}$\\
+\bottomrule
+\end{tabular}
+\caption{The game for $n=5$ that belongs to the shortest reset word $w_2=ddcdcdddcd$ of $\M_5$. The letters appear in the opposite order, because the game reads the word backwards. The last column shows the set
+of states that the letters read so far take to the state $1$.}
+\label{tab:five}
+\end{table}
+
+Table~\ref{tab:five} shows a complete game for $\M_5=\B(5,2)$. Here site $i$ consists of the positions $2i$ and $2i+1$ modulo $5$. At the start the single $1$ is at position $1$. The interval grows in the steps $1$, $4$, $8$
+and $10$. In all other steps the walker only travels. The game has ten steps, so it gives a reset word with ten letters. We read the letters from the last step to the first and obtain $ddcdcdddcd$, which is the word $w_2$ of
+Theorem~\ref{odd}.
+
+\section{A short reset word for odd $n$}\label{sec:word}
+
+We now prove that the word $w_m$ in Theorem~\ref{odd} is a reset word. This part does not need the game. We follow the states through the word.
+
+\begin{proposition}\label{prop:word}
+Let $n=2m+1$ with $m\ge2$. The word $w_m=(d^2(cd)^m)^{m-1}d^2(cd)^{m-1}$ takes every state of $\M_n$ to $1$. Its length is $(n^2-5)/2$.
+\end{proposition}
+\begin{proof}
+The largest state is $n-1=2m$. The definition of $c$ and $d$ gives
+\begin{align*}
+ d^2&\colon\quad 0\mapsto1,\qquad 2m\mapsto2m-1,\qquad y\mapsto y\quad(1\le y\le2m-1),\\
+ cd&\colon\quad 0\mapsto2m,\qquad 1\mapsto2m,\qquad 2\mapsto1,\qquad y\mapsto y-2\quad(3\le y\le2m).
+\end{align*}
+Suppose that we start at a state $y\ge1$ and repeat the word $cd$. Every repetition makes the state smaller by $2$, except that $2$ goes to $1$. So the state $1$ is reached after $\floor{y/2}$ repetitions. The next repetition
+takes $1$ to $2m$, and then the state goes down again through the even numbers.
+
+Let $1\le y\le2m-1$ and $j=\floor{y/2}$, so that $j\le m-1$. In the word $(cd)^m$ the first $j$ repetitions take $y$ to $1$, the next one takes $1$ to $2m$, and the remaining $m-1-j$ repetitions take $2m$ to
+$2m-2(m-1-j)=2j+2$. So $(cd)^m$ takes $y$ to $2\floor{y/2}+2$. We conclude that
+\begin{equation}\label{block}
+\text{the word $d^2(cd)^m$ takes every state $y$ to $\min(2\floor{y/2}+2,\,2m)$.}
+\end{equation}
+For $1\le y\le2m-1$ this is what we have just shown, because $d^2$ does not move $y$. The state $0$ goes to $1$ and then to $2$. The state $2m$ goes to $2m-1$ and then to $2m$.
+
+By~\eqref{block}, every repetition of $d^2(cd)^m$ increases an even state by $2$ until the state is $2m$. After $m-1$ repetitions the states $0$ and $1$ have arrived at $2m-2$, and all other states have arrived at $2m$. The rest of
+the word is $d^2(cd)^{m-1}$. Here $d^2$ takes $2m-2$ to itself and $2m$ to $2m-1$. Both $2m-2$ and $2m-1$ reach the state $1$ after $m-1$ repetitions of $cd$. So $w_m$ takes every state to $1$. The length of $w_m$ is
+$(m-1)(2m+2)+2m=2m^2+2m-2=(n^2-5)/2$.
+\end{proof}
+
+It remains to show that no reset word of $\M_n$ is shorter. For this we return to the game and determine the exact number of steps that are needed from every position.
+
+\section{The number of steps to the end of the game}\label{sec:distance}
+
+We consider the game for $\B(n,g)$, where $1\le m\le(n-1)/2$ and $-m$ is the inverse of $g$ modulo $n$. We describe a position of the game by two numbers. The first is the number $k$ of ones. The second is the place of the walker relative to $R$: if the walker stands at place $t$, we put $u=t-2R$, which is a
+residue modulo $2n$. The two places of site $R$ are then $u=0$ and $u=1$. Let $j=mk\bmod n$. Since $L=R+mk$, the two places of site $L$ are $u=2j$ and $u=2j+1$. By symmetry, all positions with the same $k$ and $u$ need the same number of steps.
+
+For a residue $z$ modulo $2n$ let $\abs{z}$ be the number of steps from place $z$ to place $0$ on the cycle of places, so $\abs z=\min(z,2n-z)$ for $0\le z<2n$.
+
+\subsection{How the formula arises}
+
+The interval has to grow again and again, and it can grow only at $R$ or at $L$. Suppose that the walker stands at site $R$ and that the next step makes the interval longer. Let $x_k$ be the number of steps that are needed in this case from the left place $u=0$, and
+let $y_k$ be the number of steps that are needed from the right place $u=1$. The situation at $L$ is the mirror image, so there we need $x_k$ steps from the right place $u=2j+1$ and $y_k$ steps from the left place $u=2j$. From an arbitrary place $u$ the walker first has to travel to one of these four places.
+This suggests the formula
+\begin{equation}\label{F}
+F_k(u)=\min\bigl(x_k+\abs{u},\;\;y_k+\abs{u-1},\;\;x_k+\abs{u-(2j+1)},\;\;y_k+\abs{u-2j}\bigr)
+\end{equation}
+for the number of steps that are needed from the position $(k,u)$.
+
+After a growing step from $u=0$ the walker is one place further to the right, and $R$ has moved by $-m$. So the new relative place is $1+2m$. From $u=1$ we get the new relative place $2+2m$. If only one $0$ is left, the growing step finishes the game. This leads to the definition
+\begin{equation}\label{xy}
+x_{n-1}=y_{n-1}=1,\qquad x_k=1+F_{k+1}(2m+1),\quad y_k=1+F_{k+1}(2m+2)\qquad(1\le k\le n-2).
+\end{equation}
+Equations~\eqref{F} and~\eqref{xy} define all numbers $x_k$, $y_k$ and $F_k(u)$, starting with $k=n-1$ and going down to $k=1$. We now prove that $F_k(u)$ is the correct number.
+
+\subsection{Proof of the formula}
+
+\begin{lemma}\label{dist}
+For $1\le k\le n-1$ and every place $u$, the least number of steps in which the game can be finished from the position $(k,u)$ is $F_k(u)$.
+\end{lemma}
+\begin{proof}
+We first collect three properties of $F_k$.
+
+\emph{(a) The values of $F_k$ at neighbouring places differ by at most $1$, and $\abs{x_k-y_k}\le1$.} The first part holds because each of the four terms in~\eqref{F} has this property. The second part is clear for $k=n-1$. For $k\le n-2$ it follows from~\eqref{xy}, because $2m+1$ and $2m+2$ are neighbouring places.
+
+\emph{(b) Symmetry.} The map $u\mapsto2j+1-u$ exchanges left and right and exchanges the places of $R$ with the places of $L$. It exchanges the first term in~\eqref{F} with the third term, and the second term with the fourth. So $F_k(2j+1-u)=F_k(u)$.
+
+\emph{(c) $F_k(0)=F_k(2j+1)=x_k$ and $F_k(1)=F_k(2j)=y_k$.} For $u=0$ the four terms in~\eqref{F} are $x_k$, $y_k+1$, $x_k+\abs{2j+1}$ and $y_k+\abs{2j}$. Since $j\ne0$, we have $\abs{2j}\ge1$. By~(a) all four terms are at least $x_k$. For $u=1$ the terms are $x_k+1$, $y_k$, $x_k+\abs{2j}$ and
+$y_k+\abs{2j-1}$, and all of them are at least $y_k$. The other two values follow from~(b).
+
+\medskip
+\noindent\textbf{Step 1: every step lowers $F$ by at most $1$.} We claim that a step from a position $(k,u)$ to a position $(k',u')$ with $1\le k'\le n-1$ satisfies $F_{k'}(u')\ge F_k(u)-1$. If the step finishes the game, we claim that $F_k(u)=1$.
+
+If the interval does not change, then $k'=k$ and $u'=u\pm1$, and the claim follows from~(a).
+
+If the interval grows at $R$ and the game is not finished, then $F_{k+1}(u')=F_k(u)-1$. This follows from~(c) and~\eqref{xy}. The interval can also grow at $L$. From $u=2j+1$ the walker moves to $u'=2j$, and $R$ does not change. The new value of $j$ is $j'=j+m$. By~(b),
+applied to $F_{k+1}$, we get $F_{k+1}(2j)=F_{k+1}(2j'+1-2j)=F_{k+1}(2m+1)=x_k-1$. In the same way, a growing step from $u=2j$ leads to $F_{k+1}(2j-1)=F_{k+1}(2m+2)=y_k-1$. So in both cases $F_{k+1}(u')=F_k(u)-1$ by~(c).
+
+If the step finishes the game, then $k=n-1$ and the walker stands at one of the four places of $R$ and $L$. Hence $F_k(u)=1$ by~(c).
+
+If the interval becomes shorter, then $k'=k-1\ge1$, and the walker stands at one of the four places in~(c). So $F_k(u)\le\max(x_k,y_k)\le1+\min(x_k,y_k)$. By~\eqref{F}, every value of $F_{k-1}$ is at least $\min(x_{k-1},y_{k-1})$. By~\eqref{xy}, this is $1$ plus a value of $F_k$, and every
+value of $F_k$ is at least $\min(x_k,y_k)$. Together we get $F_{k-1}(u')\ge1+\min(x_k,y_k)\ge F_k(u)$.
+
+\medskip
+\noindent\textbf{Step 2: from every position some step lowers $F$ by exactly $1$, or finishes the game if $F_k(u)=1$.} If the walker stands at $R$ or $L$, the growing step does this, as we have just seen. Otherwise we choose a term in~\eqref{F} for which the
+minimum is attained. It belongs to one of the four places of $R$ and $L$. A step towards this place lowers the term by $1$. It does not change the interval, because the walker is not at $R$ or $L$. So $F$ becomes smaller by at least $1$, and by Step~1 it becomes smaller by exactly $1$.
+
+\medskip
+By Step~2 the game can be finished in $F_k(u)$ steps. Now suppose that it is finished in $N$ steps. By Step~1 the value of $F$ is at least $F_k(u)-(N-1)$ before the last step, and it is equal to $1$ there. So $N\ge F_k(u)$.
+\end{proof}
+
+\begin{corollary}\label{cor:start}
+$\rt\B(n,g)=\min(x_1,y_1)$.
+\end{corollary}
+\begin{proof}
+At the start we have $k=1$, and the walker stands at place $0$. We may choose the position $b$ of the single $1$, and with it the site $R$. So $u=-2R$ can be any even residue modulo $2n$. All values of $F_1$ are at least $\min(x_1,y_1)$. The value $x_1$ is attained at $u=0$ and the value $y_1$ at
+$u=2j$, and both places are even.
+\end{proof}
+
+\section{The value of the reset threshold}\label{sec:value}
+
+Let $V_k=\min(x_k,y_k)$. By Corollary~\ref{cor:start} the reset threshold is $V_1$, and we know that $V_{n-1}=1$. We now compute the differences $V_k-V_{k+1}$ and add them up.
+
+Let $j_k=mk\bmod n$ be the distance from $R$ to $L$, counted in sites, when there are $k$ ones. We write $j=j_k$, $x'=x_{k+1}$ and $y'=y_{k+1}$. Since $j_{k+1}\equiv j+m$, inserting~\eqref{F} into~\eqref{xy} gives
 \begin{equation}\label{rec}
 \begin{aligned}
-x_k&=1+\min\bigl(x'+\abs{2m+1},\ y'+\abs{2m},\ x'+\abs{2j},\ y'+\abs{2j-1}\bigr),\\
-y_k&=1+\min\bigl(x'+\abs{2m+2},\ y'+\abs{2m+1},\ x'+\abs{2j-1},\ y'+\abs{2j-2}\bigr).
+x_k&=1+\min\bigl(x'+\abs{2m+1},\;\;y'+\abs{2m},\;\;x'+\abs{2j},\;\;y'+\abs{2j-1}\bigr),\\
+y_k&=1+\min\bigl(x'+\abs{2m+2},\;\;y'+\abs{2m+1},\;\;x'+\abs{2j-1},\;\;y'+\abs{2j-2}\bigr).
 \end{aligned}
 \end{equation}
 
-\subsection{The case $n\ge2m+2$}
-Represent $j_k$ by an integer in $(-n/2,n/2]$. It is never $0$, and $j_k\equiv-m$ only for $k=n-1$. Let $s_k=x_k-y_k$.
+These formulas have a simple meaning. The first two terms belong to the plan of returning to the end that has just grown, which is about $2m$ steps away. The last two terms belong to the plan of going to the other end, which is about $\abs{2j}$ steps away. So one stage of the
+game costs about $2\min(m,\abs j)$ steps, where $\abs j$ is measured on the cycle of sites. The next two subsections make this precise.
 
+\subsection{The case $n\ge2m+2$}
+
+We represent the residue $j_k$ by an integer with $-n/2<j_k\le n/2$. Since $\gcd(m,n)=1$, the residues $j_1,\dots,j_{n-1}$ are the nonzero residues modulo $n$ in some order. In particular $j_k\equiv-m$ only for $k=n-1$.
+
+\vspace{0pt plus 6\baselineskip}\penalty-300\vspace{0pt plus -6\baselineskip}
 \begin{lemma}\label{inc}
-For $1\le k\le n-2$ and $j=j_k$, the increment $V_k-V_{k+1}$ and $s_k$ are
+Let $n\ge2m+2$ and $1\le k\le n-2$, and let $j=j_k$. Then $V_k-V_{k+1}$ and $x_k-y_k$ are given by the table
 \begin{center}
-\begin{tabular}{l|l|l}
- & $V_k-V_{k+1}$ & $s_k$\\\hline
-$1\le j\le m$ & $2j$ & $1$\\
-$j>m$ & $2m+2$ & $0$ if $j=m+1$, else $-1$\\
-$j=-i$, $1\le i<m$ & $2i+2$ & $-1$\\
-$j=-i$, $i>m$ & $2m+2$ & $-1$
+\begin{tabular}{lll}
+\toprule
+ & $V_k-V_{k+1}$ & $x_k-y_k$\\
+\midrule
+(A)\quad $1\le j\le m$ & $2j$ & $1$\\
+(B)\quad $j>m$ & $2m+2$ & $0$ if $j=m+1$, and $-1$ otherwise\\
+(C)\quad $j=-i$ with $1\le i<m$ & $2i+2$ & $-1$\\
+(D)\quad $j=-i$ with $i>m$ & $2m+2$ & $-1$\\
+\bottomrule
 \end{tabular}
 \end{center}
-except that $V_k-V_{k+1}$ is smaller by $1$ if $j_k=1$ and if $k=n-2$. These two exceptions never occur for the same $k$.
+with two exceptions: if $j_k=1$ or if $k=n-2$, then $V_k-V_{k+1}$ is smaller by $1$ than the value in the table. The two exceptions never happen for the same $k$.
 \end{lemma}
 \begin{proof}
-Induction from $k=n-1$, where $s_{n-1}=0$. Write $V'=V_{k+1}$, $s'=s_{k+1}$, $j'=j_{k+1}$. Note $2m+2\le n$, so $\abs{2m+1}=2m+1$, $\abs{2m+2}=2m+2$.
+We use induction, starting with $k=n-2$ and going down. Let $V'=V_{k+1}$ and $\sigma=x_{k+1}-y_{k+1}$. Then $\sigma\in\{-1,0,1\}$, and $\sigma$ determines $x'$ and $y'$ in terms of $V'$. Since $2m+2\le n$, we have $\abs{2m}=2m$, $\abs{2m+1}=2m+1$ and $\abs{2m+2}=2m+2$. So~\eqref{rec} says that $x_k-V'-1$ and $y_k-V'-1$ are the following minima:
+\begin{equation}\label{three}
+\begin{array}{c@{\qquad}l@{\qquad}l}
+\sigma & x_k-V'-1 & y_k-V'-1\\ \hline
+\rule{0pt}{13pt}-1 & \min(2m+1,\ \abs{2j},\ \abs{2j-1}+1) & \min(2m+2,\ \abs{2j-1},\ \abs{2j-2}+1)\\
+\phantom{-}0 & \min(2m,\ \abs{2j},\ \abs{2j-1}) & \min(2m+1,\ \abs{2j-1},\ \abs{2j-2})\\
+\phantom{-}1 & \min(2m,\ \abs{2j}+1,\ \abs{2j-1}) & \min(2m+1,\ \abs{2j-1}+1,\ \abs{2j-2})
+\end{array}
+\end{equation}
+For $k=n-2$ we have $\sigma=0$, because $x_{n-1}=y_{n-1}=1$. For $k<n-2$ we know $\sigma$ from the table for $k+1$, where the residue is $j_{k+1}\equiv j+m$. The residue $j_{n-2}$ is $-2m$ modulo $n$, and this residue is never in row~(C).
 
-In each case we name only the terms of~\eqref{rec} that can be smallest.
+\emph{Row (A).} Here $j+m>m$. So $j_{k+1}$ belongs to row~(B), or it is negative. For $j=1$ we have $j+m=m+1\le n/2$, and hence $\sigma=0$ by row~(B). For $k=n-2$ we also have $\sigma=0$. In all other cases $\sigma=-1$. If $\sigma=-1$, then~\eqref{three} gives $x_k=V'+2j+1$ and $y_k=V'+2j$. If $\sigma=0$, it gives $x_k=V'+2j$ and
+$y_k=V'+2j-1$.
 
-\emph{Row 1.} Here $j'=j+m$ is larger than $m$, or it is negative after reduction. By induction $s'=-1$, except that $s'=0$ if $j=1$ (then
-$j'=m+1\le n/2$) or $k+1=n-1$. If $s'=-1$, i.e.\ $x'=V'$, $y'=V'+1$, then~\eqref{rec} gives $y_k=1+\min(V'+2m+2,V'+2j-1)=V'+2j$ and
-$x_k=1+\min(V'+2m+1,V'+2j)=V'+2j+1$. If $s'=0$, it gives $y_k=1+V'+2j-2=V'+2j-1$ and $x_k=V'+2j$.
+\emph{Row (B).} Here $j+m\ge2m+1\ge m+2$. So $j_{k+1}$ belongs to row~(B) and is not $m+1$, or it is negative. Hence $\sigma=-1$ for $k<n-2$. If $\sigma=-1$, then $x_k=V'+2m+2$, and $y_k=1+V'+\min(2m+2,2j-1)$ is $V'+2m+2$ for $j=m+1$ and $V'+2m+3$ for $j\ge m+2$. If $\sigma=0$, then $x_k=V'+2m+1$, and
+$y_k=1+V'+\min(2m+1,2j-2)$ is $V'+2m+1$ for $j=m+1$ and $V'+2m+2$ for $j\ge m+2$.
 
-\emph{Row 2.} Now $j'=j+m$ is at least $2m+1\geq m+2$, or negative after reduction, so $s'=-1$ unless $k+1=n-1$. If $s'=-1$, then
-$x_k=1+\min(V'+2m+1,V'+2j)=V'+2m+2$ and $y_k=1+\min(V'+2m+2,V'+2j-1)$, which is $V'+2m+2$ for $j=m+1$ and $V'+2m+3$ otherwise. If $s'=0$, then
-$x_k=1+\min(V'+2m,V'+2j-1)=V'+2m+1$ and $y_k=1+\min(V'+2m+1,V'+2j-2)$, which is $V'+2m+1$ for $j=m+1$ and $V'+2m+2$ otherwise.
+\emph{Row (C).} Here $j+m=m-i$ lies between $1$ and $m-1$, so $j_{k+1}$ belongs to row~(A) and $\sigma=1$. We have $\abs{2j}=2i$, $\abs{2j-1}=2i+1$ and $\abs{2j-2}=2i+2$. So $x_k=1+V'+\min(2m,2i+1)=V'+2i+2$ and $y_k=1+V'+\min(2m+1,2i+2)=V'+2i+3$.
 
-\emph{Row 3.} Now $j'=m-i\in[1,m-1]$, so $s'=1$: $y'=V'$, $x'=V'+1$. Then $x_k=1+\min(V'+2m,V'+2i+1)=V'+2i+2$ and
-$y_k=1+\min(V'+2m+1,V'+2i+2)=V'+2i+3$.
+\emph{Row (D).} Here $j+m=-(i-m)$ is negative, so $\sigma=-1$ for $k<n-2$. We have $\abs{2j}=2i\ge2m+2$ and $\abs{2j-1}=2i+1$. Moreover $\abs{2j-2}\ge2m+2$, because $\abs{2j-2}$ is $2i+2$, or $2i$ if $2i=n-1$. If $\sigma=-1$, we get $x_k=V'+2m+2$ and $y_k=V'+2m+3$. If $\sigma=0$, we get $x_k=V'+2m+1$ and
+$y_k=V'+2m+2$.
 
-\emph{Row 4.} Now $j'=-(i-m)$, so $s'=-1$ unless $k+1=n-1$. We have $\abs{2j}=2i\ge2m+2$, $\abs{2j-1}=2i+1$, and $\abs{2j-2}\ge2m+2$
-(it is $2i+2$, or $2i$ if $2i=n-1$). If $s'=-1$, then $x_k=V'+2m+2$ and $y_k=V'+2m+3$; if $s'=0$, then $x_k=V'+2m+1$ and $y_k=V'+2m+2$.
-
-If $j_k=1$ and $k=n-2$, then $-2m\equiv1$, i.e.\ $n=2m+1$, which is excluded.
+In all cases $V_k$ and $x_k-y_k$ are as stated. The value is smaller by $1$ exactly when $\sigma=0$, which happens for $j_k=1$ and for $k=n-2$. If both held for the same $k$, then $-2m\equiv1\pmod n$, and this is impossible because $1\le 2m+1<n$.
 \end{proof}
 
-For $k=1,\dots,n-2$ the residue $j_k$ takes every nonzero value except $-m$ exactly once. The value $1$ is among them, since $m\not\equiv-1$. The
-number of $j$ in rows 2 and 4 together is $(n-2)-m-(m-1)=n-1-2m$. Hence
+\begin{example}
+Let $n=7$ and $m=2$, so $g=3$. For $k=1,\dots,6$ the residues $j_k$ are $2,-3,-1,1,3,-2$. The lemma gives the differences $4,6,4,1,5$ for $k=1,\dots,5$. Here the values for $k=4$, where $j_4=1$, and for $k=5=n-2$ are smaller by $1$ than those in the table. Together with $V_6=1$ we get $V_1=4+6+4+1+5+1=21$, so $\rt\B(7,3)=21$.
+\end{example}
+
+\begin{proof}[Proof of Theorem~\ref{family} for $n\ge2m+2$]
+We add up the differences from Lemma~\ref{inc} for $k=1,\dots,n-2$. For these $k$, the residue $j_k$ takes every nonzero value except $-m$ exactly once. The difference depends only on $j_k$, apart from the two exceptions. So the order in which the residues appear does not matter. Both exceptions occur, because the value $1$ is different from $-m$ modulo $n$. Row~(A) contains $m$ residues and row~(C) contains $m-1$ residues. The
+rows~(B) and~(D) together contain the remaining $(n-2)-m-(m-1)=n-1-2m$ residues. Hence
 \[
-V_1=1+\sum_{j=1}^m2j+\sum_{i=1}^{m-1}(2i+2)+(2m+2)(n-1-2m)-2=2m(n-2-m)+2n-5 .
+V_1=1+\sum_{j=1}^{m}2j+\sum_{i=1}^{m-1}(2i+2)+(n-1-2m)(2m+2)-2=2m(n-2-m)+2n-5 .
 \]
+The automaton is Eulerian by Lemma~\ref{eulerian}.
+\end{proof}
 
 \subsection{The case $n=2m+1$}
-Now $2m+2=n+1$ and $\abs{2m+2}=2m$. With $j=mk\bmod n$ we have $j\equiv-k/2$ for even $k$ and $j\equiv(n-k)/2$ for odd $k$. For odd $k\le n-2$
-the claim is $x_k=y_k+1$, and for even $k\le n-3$ it is $y_k=x_k+1$, with
+
+In this case $\B(n,g)=\M_n$. The method is the same, but now $2m+2=n+1$, and therefore $\abs{2m+2}=2n-(n+1)=2m$. The residues are $j_k\equiv-k/2$ for even $k$ and $j_k\equiv(n-k)/2$ for odd $k$, because $2m\equiv-1\pmod n$.
+
+\begin{lemma}\label{incodd}
+Let $n=2m+1\ge5$. Then $V_{n-1}=1$ and $V_{n-2}=2$. For $1\le k\le n-3$ we have
 \[
-V_{n-1}=1,\quad V_{n-2}=2,\qquad V_k-V_{k+1}=\begin{cases}n-k&k\text{ odd},\ k\le n-4\\k+2&k\text{ even},\ k\le n-3.\end{cases}
+V_k-V_{k+1}=\begin{cases}n-k&\text{if $k$ is odd},\\ k+2&\text{if $k$ is even}.\end{cases}
 \]
-For $k=n-2$ we have $j=1$ and $x'=y'=1$, so~\eqref{rec} gives $y_k=1+(1+0)=2$ and $x_k=1+(1+1)=3$. For even $k$, $\abs{2j}=k$, $\abs{2j-1}=k+1$, $\abs{2j-2}=k+2$, and
-$y'=V'$, $x'=V'+1$ by induction, so $x_k=1+\min(V'+2m,V'+k+1)=V'+k+2$ and $y_k=1+\min(V'+1+2m,V'+k+2)=V'+k+3$, using $k\le2m-2$. For odd $k\le n-4$,
-$\abs{2j}=n-k$, $\abs{2j-1}=n-k-1$, $\abs{2j-2}=n-k-2$ and $x'=V'$, $y'=V'+1$, so $y_k=1+\min(V'+2m,V'+n-k-1)=V'+n-k$ and
-$x_k=1+\min(V'+2m+1,V'+n-k)=V'+n-k+1$. Both sums run over the even numbers $4,6,\dots,n-1$, so
+For $1\le k\le n-2$ the difference $x_k-y_k$ is $1$ if $k$ is odd and $-1$ if $k$ is even.
+\end{lemma}
+\begin{proof}
+We use induction, starting with $k=n-2$ and going down. Let $V'=V_{k+1}$.
+
+For $k=n-2$ we have $j=1$ and $x'=y'=1$. The last term in each line of~\eqref{rec} is the smallest one, and we get $x_k=1+(1+1)=3$ and $y_k=1+(1+0)=2$.
+
+Let $k\le n-3$ be even. Then $\abs{2j}=k$, $\abs{2j-1}=k+1$ and $\abs{2j-2}=k+2$. Since $k+1$ is odd, we have $x'=V'+1$ and $y'=V'$. So~\eqref{rec} gives $x_k=1+V'+\min(2m,k+1)=V'+k+2$ and $y_k=1+V'+\min(2m+1,k+2)=V'+k+3$, because $k+2\le n-1=2m$.
+
+Let $k\le n-4$ be odd. Then $\abs{2j}=n-k$, $\abs{2j-1}=n-k-1$ and $\abs{2j-2}=n-k-2$. Since $k+1$ is even, we have $x'=V'$ and $y'=V'+1$. So~\eqref{rec} gives $x_k=1+V'+\min(2m+1,n-k)=V'+n-k+1$ and $y_k=1+V'+\min(2m,n-k-1)=V'+n-k$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{odd} and of Theorem~\ref{family} for $n=2m+1$]
+By Lemma~\ref{incodd} we have
 \[
-V_1=2+2\sum_{i=2}^{m}2i=2m^2+2m-2=\frac{n^2-5}{2}.
+V_1=2+\sum_{\substack{1\le k\le n-4\\k\text{ odd}}}(n-k)+\sum_{\substack{2\le k\le n-3\\k\text{ even}}}(k+2).
 \]
-This is $2m(n-2-m)+2n-5+1$ and completes the proof of Theorem~\ref{main}.\qed
+Both sums run over the even numbers $4,6,\dots,n-1=2m$. Each of them is equal to $m(m+1)-2$, and so
+\[
+V_1=2+2\bigl(m(m+1)-2\bigr)=2m^2+2m-2=\frac{n^2-5}2 .
+\]
+This is the reset threshold of $\M_n$ by Corollary~\ref{cor:start}. By Proposition~\ref{prop:word} the word $w_m$ is a reset word of this length. The automaton is Eulerian by Lemma~\ref{eulerian}.
+\end{proof}
 
-\section{Verification}
+For $n=5$, for example, we get $V_4=1$, $V_3=2$, $V_2=6$ and $V_1=10$.
 
-The files are at \url{https://github.com/Not-Faizyab/eulerian-reset-words}.
+\section{Formal verification}\label{lean}
 
-\begin{itemize}
-\item \textbf{Formal proof.} Theorem~\ref{main} and Corollary~\ref{cor} are verified in Lean~4, without Mathlib and using only Lean's standard axioms. The files are in the
-directory \texttt{lean/}. The final statements are in \texttt{FamI.lean}: \texttt{main\_general} is Theorem~\ref{main} for $n\ge2m+2$, \texttt{main\_odd} is the case $n=2m+1$, and
-\texttt{corollary\_odd}, \texttt{corollary\_zero} and \texttt{corollary\_two} are the three parts of Corollary~\ref{cor}. Each says that the automaton is strongly connected, that every
-state has exactly two incoming arrows, that a reset word of the stated length exists, and that no reset word is shorter. The condition on $g$ is
-stated as $gm+1\equiv0\pmod n$, which forces $\gcd(m,n)=1$. The formal proof follows the proof above; for $n=2m+1$ it includes an earlier separate proof (\texttt{ResetA}--\texttt{ResetF}).
-\item \textbf{Direct search} over subsets, which uses nothing from the proof, gives the value in Theorem~\ref{main} for all admissible pairs with $n\le13$. The same program checks the
-$6$-state example after Corollary~\ref{cor}.
-\end{itemize}
+The proofs above are elementary, but they contain many small cases. We have therefore verified the results with the proof assistant Lean~4~\cite{Lean}. The formal proof covers Theorem~\ref{odd}, Theorem~\ref{family} and Corollary~\ref{even} completely.
+It uses only the standard axioms of Lean and no external library. All files are available at
+\begin{center}
+\url{https://github.com/Not-Faizyab/eulerian-reset-words}
+\end{center}
+in the directory \texttt{lean}. The programs that we mention below are in the directory \texttt{checks}.
+
+The final statements are in the files \texttt{FamI.lean} and \texttt{FamW.lean}. They say four things about an automaton: it is strongly connected, every state has exactly two incoming arrows, there is a reset word of the stated length, and no reset word is shorter. For $\M_n$ they also say that $w_m$ is a reset word of this length. The computer has checked every step of the
+proofs. A reader who wants to rely on this only has to compare the definitions and the final statements with this paper. The definitions of the automata and of reset words are at the beginning of the file \texttt{FamA.lean}, and the word $w_m$ is defined at the beginning of \texttt{FamW.lean}. In the formal statements the condition on $g$ is written as $gm+1\equiv0\pmod n$, which implies $\gcd(m,n)=1$.
+
+The formal proof follows Sections~\ref{sec:game} to~\ref{sec:value}. As a further test that does not use any part of the proof, a search through all sets of states has confirmed the values in Theorem~\ref{family} for all admissible $m$ and $n\le13$.
+
+\section{Open questions}\label{open}
+
+\paragraph{The upper bound.} The main open question is whether $(n^2-5)/2$ is an upper bound for all synchronizing Eulerian automata with two letters, as Szyku\l a and Vorel conjectured. The upper bounds that are known are about twice as large.
+
+\paragraph{The case $n\equiv2\pmod4$.} Here we do not know the largest reset threshold in general. The conjectured bound, rounded down, is not reached for $n=6$ and $n=10$~\cite{SV}. We searched through all Eulerian automata with two letters and at most ten states to find the largest values. The program is in the directory \texttt{checks}. For $n=6$ the largest reset threshold is $14$. It is reached by the automaton with
+states $0,\dots,5$ whose letters take these states to $0,1,3,4,3,2$ and to $1,2,0,5,4,5$. Corollary~\ref{even} only gives $13$ here. For $n=10$ the largest reset threshold is $45$, which is the value in Corollary~\ref{even}. Up to renaming the states and exchanging the letters, $\B(10,3)$ is the only Eulerian automaton with two letters and
+ten states that reaches it. We do not know whether $(n^2-10)/2$ is the largest value for all $n\ge10$ with $n\equiv2\pmod4$.
+
+\paragraph{The other values of $g$.} Theorem~\ref{family} covers the values of $g$ that belong to $m\le(n-1)/2$. For the other values, computer experiments with $n\le15$ suggest a similar formula. If $\gcd(m,n)=1$ and $(n-1)/2<m\le n-2$, then the reset threshold seems to be $2(n-1-m)(m-1)+2n-5$. For $m=n-1$, which means $g=1$, it seems to be $2n-4$. These values are smaller than
+the largest value that Theorem~\ref{family} gives for the same $n$.
 
 \paragraph{Use of AI.} Claude helped substantially with this work. The author has reviewed it thoroughly and is responsible for the content.
 
-\paragraph{Acknowledgement.} I thank Marek Szyku\l a for identifying the series and for suggesting Figure~\ref{fig}.
+\paragraph{Acknowledgement.} I thank Marek Szyku\l a for identifying the automata of Theorem~\ref{odd} as Martyugin's series and for suggesting a picture.
 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}\itemsep2pt
+\bibitem{Cerny} J. \v{C}ern\'y, Pozn\'amka k homog\'ennym eksperimentom s kone\v{c}n\'ymi automatami, Matematicko-fyzik\'alny \v{C}asopis Slovenskej Akad\'emie Vied 14 (1964), 208--216. English translation: A note on homogeneous experiments with finite automata, J. Autom. Lang. Comb. 24 (2019), 123--132.
 \bibitem{Gusev} V.~V. Gusev, Lower bounds for the length of reset words in Eulerian automata, in: Reachability Problems, LNCS 6945, Springer, 2011, 180--190.
 \bibitem{Kari} J. Kari, Synchronizing finite automata on Eulerian digraphs, Theoret. Comput. Sci. 295 (2003), 223--232.
-\bibitem{Open} M. Szyku\l a, Synchronizing automata: open problems, EPTCS 451 (2026), 33--47; revised version arXiv:2608.24245.
-\bibitem{SV} M. Szyku\l a and V. Vorel, An extremal series of Eulerian synchronizing automata, in: DLT 2016, LNCS 9840, Springer, 2016, 380--392; arXiv:1604.02879.
-\bibitem{Volkov} M.~V. Volkov, List of results on the \v{C}ern\'y conjecture and reset thresholds for synchronizing automata, arXiv:2508.15655v4, 2026.
+\bibitem{KV} J. Kari and M. Volkov, \v{C}ern\'y's conjecture and the road coloring problem, in: J.-\'E. Pin (ed.), Handbook of Automata Theory, Volume I, EMS Publishing House, 2021, 525--565.
+\bibitem{Lean} L. de Moura and S. Ullrich, The Lean 4 theorem prover and programming language, in: Automated Deduction -- CADE 28, Springer, 2021, 625--635.
+\bibitem{Shitov} Y. Shitov, An improvement to a recent upper bound for synchronizing words of finite automata, J. Autom. Lang. Comb. 24 (2019), 367--373.
+\bibitem{Open} M. Szyku\l a, Synchronizing automata: open problems, EPTCS 451 (2026), 33--47. Revised version: arXiv:2608.24245.
+\bibitem{SV} M. Szyku\l a and V. Vorel, An extremal series of Eulerian synchronizing automata, in: Developments in Language Theory (DLT 2016), LNCS 9840, Springer, 2016, 380--392. Preprint: arXiv:1604.02879.
+\bibitem{Volkov22} M.~V. Volkov, Synchronization of finite automata, Russian Math. Surveys 77 (2022), 819--891.
+\bibitem{Volkov26} M.~V. Volkov, List of results on the \v{C}ern\'y conjecture and reset thresholds for synchronizing automata, arXiv:2508.15655, version 4, January 2026.
 \end{thebibliography}
+
 \end{document}

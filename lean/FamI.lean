@@ -110,7 +110,7 @@ theorem exact_V1 (hn : 4 ≤ n) (hg1 : 1 ≤ g) (hgn : g < n) (hm : 1 ≤ m) (hm
   exact ⟨fun _ _ hx hy => strongly_connected hn hg1 hgn hw hx hy,
     fun _ hx => indegree_two hn hg1 hgn hx, ⟨w, hw, hl⟩, reset_ge hn hg1 hgn hm hmn hg⟩
 
-/-- Theorem 1 for n ≥ 2m+2.  (`g*m ≡ -1 mod n` forces gcd(m,n) = 1.) -/
+/-- Theorem 2 for n ≥ 2m+2.  (`g*m ≡ -1 mod n` forces gcd(m,n) = 1.) -/
 theorem main_general (hn : 4 ≤ n) (hg1 : 1 ≤ g) (hgn : g < n) (hm : 1 ≤ m) (hmn : 2*m+2 ≤ n)
     (hg : (g*m+1) % n = 0) : Exact n g (2*m*(n-2-m) + 2*n - 5) := by
   have := exact_V1 hn hg1 hgn hm (by omega) hg
@@ -132,7 +132,7 @@ theorem run_odd (hm : 2 ≤ m) : ∀ (w : List Bool) (y : Nat), y < 2*m+1 →
     rw [← step_odd hm l hy]
     exact run_odd hm w _ (step_lt (by omega) (by omega) (by omega) l hy)
 
-/-- Theorem 1 for n = 2m+1, where g = 2 -/
+/-- Theorem 2 for n = 2m+1, where g = 2 -/
 theorem main_odd (hm : 2 ≤ m) : Exact (2*m+1) 2 (((2*m+1)*(2*m+1) - 5) / 2) := by
   have base := exact_V1 (n := 2*m+1) (g := 2) (m := m) (by omega) (by omega) (by omega) (by omega)
     (Nat.le_refl _) (Nat.mod_self _)
@@ -147,7 +147,7 @@ theorem main_odd (hm : 2 ≤ m) : Exact (2*m+1) 2 (((2*m+1)*(2*m+1) - 5) / 2) :=
   rw [← e]
   exact exact_V1 (by omega) (by omega) (by omega) (by omega) (Nat.le_refl _) (Nat.mod_self _)
 
-/-- Corollary 2: for every n ≥ 4 a two-letter Eulerian automaton with n states whose shortest reset
+/-- Corollary 3 (and the odd case): for every n ≥ 4 a two-letter Eulerian automaton with n states whose shortest reset
 word has length (n²-5)/2 for odd n, (n²-6)/2 for n ≡ 0 and (n²-10)/2 for n ≡ 2 (mod 4). -/
 theorem corollary_odd (hn : 5 ≤ n) (h : n % 2 = 1) : ∃ g, Exact n g ((n*n - 5) / 2) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = 2*m+1 := ⟨n/2, by omega⟩

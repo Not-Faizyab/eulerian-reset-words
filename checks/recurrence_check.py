@@ -1,4 +1,4 @@
-"""Checks the recurrence (3), Lemma 6 (increments and signs) and the odd-case table of the paper, exactly."""
+"""Checks the recurrence (3), Lemma 10 (increments and signs) and the odd-case table of the paper, exactly."""
 from math import gcd
 def go(n,m):
     N=2*n; a=lambda z:min(z%N,-z%N); x=y=1; V=1
@@ -21,4 +21,4 @@ c=0
 for n in range(4,121):
     for m in range(1,(n-1)//2+1):
         if gcd(n,m)==1: go(n,m); c+=1
-print("recurrence, Lemma 6 and odd case verified for",c,"pairs (n,m), n<=120")
+print("recurrence, Lemma 10 and odd case verified for",c,"pairs (n,m), n<=120")
